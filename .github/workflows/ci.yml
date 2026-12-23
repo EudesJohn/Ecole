@@ -31,6 +31,8 @@ jobs:
         run: npm run lint
       - name: Tests
         run: npm test
+      - name: Offline PDF rendering
+        run: npm run test:pdf
       - name: Build
         run: npm run build
         env:
@@ -40,3 +42,15 @@ jobs:
         run: npm run format:check
       - name: Dependency audit
         run: npm audit --audit-level=moderate
+      - name: Install test browser
+        run: npx playwright install --with-deps chromium
+      - name: Desktop and mobile production-build regressions
+        run: npm run test:e2e
+      - name: Upload browser failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failures
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

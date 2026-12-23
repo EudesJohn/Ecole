@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
+import { useSchoolLookup } from '../hooks/useSchoolLookup';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, Shield, GraduationCap, Users, Loader2 } from 'lucide-react';
@@ -13,13 +14,15 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [schoolAbbrev, setSchoolAbbrev] = useState(''); // For parent school abbreviation input
-  const [detectedSchool, setDetectedSchool] = useState(null); // {nom, abreviation}
+  const [schoolAbbrev, setSchoolAbbrev] = useState('');
+  const [lookupAbbrev, setLookupAbbrev] = useState('');
   const [forgotMode, setForgotMode] = useState(false);
   const [recoverEmail, setRecoverEmail] = useState('');
   const [recoverSent, setRecoverSent] = useState(false);
   const [recoverLoading, setRecoverLoading] = useState(false);
   const { login, loginParent, error: profileError } = useAuth();
+  const schoolLookup = useSchoolLookup(mode === 'parent' ? lookupAbbrev : null);
+  const detectedSchool = schoolLookup.data;
   const navigate = useNavigate();
 
   const formatMatricule = (value) => {
@@ -53,24 +56,12 @@ const Login = () => {
     return match ? match[1] : null;
   };
 
-  // Look up a school by its abbreviation directly
-  const detectSchoolByAbbrev = async (abbrev) => {
-    if (!abbrev || abbrev.length < 2) {
-      setDetectedSchool(null);
-      return;
-    }
-    try {
-      const response = await fetch(`/api/schools/info/${abbrev}`);
-      if (response.ok) {
-        const schoolData = await response.json();
-        setDetectedSchool(schoolData);
-      } else {
-        setDetectedSchool(null);
-      }
-    } catch (err) {
-      console.error('Error detecting school:', err);
-      setDetectedSchool(null);
-    }
+  const changeMode = (nextMode) => {
+    setMode(nextMode);
+    setShowPassword(false);
+    setForgotMode(false);
+    setRecoverSent(false);
+    setError('');
   };
 
   const handleSubmit = async (e) => {
@@ -121,7 +112,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-primary-50/30 to-gold-50/40 flex items-center justify-center p-4">
+    <div className="min-h-screen min-h-[100svh] bg-gradient-to-br from-slate-50 via-primary-50/30 to-gold-50/40 flex items-center justify-center p-4">
       {/* Background decoration */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary-500/5 rounded-full blur-3xl"></div>
@@ -150,7 +141,7 @@ const Login = () => {
             <div className="w-20 h-20 mx-auto mb-4 bg-royal-gradient rounded-2xl flex items-center justify-center shadow-glass-lg">
               <GraduationCap className="w-10 h-10 text-gold-300" />
             </div>
-            <h1 className="text-4xl md:text-5xl font-display font-bold text-gradient-royal drop-shadow-sm">
+            <h1 className="text-4xl md:text-5xl font-display font-bold text-gradient-royal drop-shadow-sm break-words">
               {detectedSchool ? detectedSchool.nom : 'Portail Scolaire'}
             </h1>
             <p className="text-gray-500 mt-2 text-sm font-medium tracking-wide uppercase">
@@ -163,10 +154,8 @@ const Login = () => {
             <button
               type="button"
               aria-pressed={mode === 'admin'}
-              onClick={() => {
-                setMode('admin');
-                setError('');
-              }}
+              disabled={loading || recoverLoading}
+              onClick={() => changeMode('admin')}
               className={`flex-1 py-3 px-4 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 ${
                 mode === 'admin'
                   ? 'bg-white shadow-md text-primary-500'
@@ -179,10 +168,8 @@ const Login = () => {
             <button
               type="button"
               aria-pressed={mode === 'parent'}
-              onClick={() => {
-                setMode('parent');
-                setError('');
-              }}
+              disabled={loading || recoverLoading}
+              onClick={() => changeMode('parent')}
               className={`flex-1 py-3 px-4 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 ${
                 mode === 'parent'
                   ? 'bg-white shadow-md text-gold-600'
@@ -196,7 +183,7 @@ const Login = () => {
 
           {/* Form - Forgot Password Mode */}
           {forgotMode ? (
-            <form onSubmit={handleRecover} className="space-y-4">
+            <form onSubmit={handleRecover} className="space-y-4" aria-busy={recoverLoading}>
               <div className="p-3 bg-blue-50 rounded-xl border border-blue-200/50">
                 <p role="status" className="text-xs text-blue-700 font-medium">
                   {recoverSent
@@ -294,7 +281,7 @@ const Login = () => {
             </form>
           ) : (
             /* Form - Normal Login */
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4" aria-busy={loading}>
               <AnimatePresence mode="wait">
                 {mode === 'admin' ? (
                   <motion.div
@@ -348,7 +335,7 @@ const Login = () => {
                           }
                           aria-pressed={showPassword}
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                          className="absolute right-1 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
                         >
                           {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                         </button>
@@ -393,6 +380,9 @@ const Login = () => {
                         <input
                           id="login-school-abbreviation"
                           type="text"
+                          autoCapitalize="characters"
+                          spellCheck={false}
+                          aria-describedby="school-lookup-status"
                           value={schoolAbbrev}
                           onChange={(e) => {
                             const value = e.target.value
@@ -400,39 +390,39 @@ const Login = () => {
                               .replace(/[^A-Z]/g, '')
                               .substring(0, 5);
                             setSchoolAbbrev(value);
-                            if (value.length >= 2) {
-                              detectSchoolByAbbrev(value);
-                            } else {
-                              setDetectedSchool(null);
-                            }
+                            setLookupAbbrev(value);
                           }}
-                          className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                          className="min-w-0 w-full flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
                           placeholder="Ex: SLB, JDV"
                           maxLength="5"
                         />
                         <button
                           type="button"
                           onClick={() => {
-                            if (schoolAbbrev.length >= 2) {
-                              detectSchoolByAbbrev(schoolAbbrev);
-                            }
+                            setLookupAbbrev(schoolAbbrev);
+                            schoolLookup.refresh();
                           }}
-                          className="px-4 py-3 bg-gray-100 text-sm rounded-lg hover:bg-gray-200 transition-colors"
-                          disabled={schoolAbbrev.length < 2}
+                          className="shrink-0 px-4 py-3 bg-gray-100 text-sm rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
+                          disabled={schoolAbbrev.length < 2 || schoolLookup.loading}
                         >
                           Vérifier
                         </button>
                       </div>
-                      {schoolAbbrev && (
-                        <p
-                          role="status"
-                          className={detectedSchool ? 'text-green-600 mt-1' : 'text-red-600 mt-1'}
-                        >
-                          {detectedSchool
-                            ? `École détectée : ${detectedSchool.nom} (${detectedSchool.abreviation})`
-                            : `Aucune école trouvée avec l'abréviation "${schoolAbbrev}"`}
-                        </p>
-                      )}
+                      <p
+                        id="school-lookup-status"
+                        role="status"
+                        className={`mt-2 text-sm break-words ${detectedSchool ? 'text-green-700' : 'text-slate-600'}`}
+                      >
+                        {schoolLookup.loading
+                          ? 'Recherche de votre établissement…'
+                          : schoolLookup.error
+                            ? 'Recherche indisponible. Vous pouvez vous connecter ou réessayer.'
+                            : detectedSchool
+                              ? `École détectée : ${detectedSchool.nom} (${detectedSchool.abreviation})`
+                              : schoolLookup.ready
+                                ? `Aucune école trouvée avec l’abréviation « ${lookupAbbrev} ».`
+                                : ''}
+                      </p>
                     </div>
 
                     <div className="p-3 bg-gold-50 rounded-xl border border-gold-200/50">
@@ -451,17 +441,15 @@ const Login = () => {
                       <input
                         id="login-matricule"
                         autoComplete="username"
+                        autoCapitalize="characters"
+                        spellCheck={false}
                         type="text"
                         value={matricule}
                         onChange={(e) => {
                           const formatted = formatMatricule(e.target.value);
                           setMatricule(formatted);
                           const abbrev = extractAbbrevFromMatricule(formatted);
-                          if (abbrev) {
-                            detectSchoolByAbbrev(abbrev);
-                          } else {
-                            setDetectedSchool(null);
-                          }
+                          setLookupAbbrev(abbrev || '');
                         }}
                         className="input-slb font-mono tracking-widest text-center text-lg italic"
                         placeholder="0001 ABC 26"
@@ -514,7 +502,7 @@ const Login = () => {
                           aria-label={showPassword ? 'Masquer le code PIN' : 'Afficher le code PIN'}
                           aria-pressed={showPassword}
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                          className="absolute right-1 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
                         >
                           {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                         </button>

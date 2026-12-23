@@ -4,6 +4,7 @@
 
 - [ ] Utiliser Node.js 24.x et installer depuis la racine avec `npm ci`.
 - [ ] Exécuter `npm run lint`, `npm test`, `npm run build`, `npm run format:check` et `npm audit --audit-level=moderate` ; traiter les échecs avant livraison.
+- [ ] Exécuter `npm run test:pdf` et `npm run test:e2e` (Chromium installé via `npx playwright install chromium`) ; vérifier le rendu des bulletins et les parcours publics du build sur ordinateur et mobile.
 - [ ] Vérifier qu’aucun secret, fichier `.env` ou jeu de données personnel ne fait partie de la livraison.
 - [ ] Relire les changements de dépendances, de permissions et de configuration d’environnement.
 - [ ] Pour toute opération SQL, sauvegarder, tester la restauration puis valider `database/schema.sql` sur un clone ; ne pas poursuivre en cas d’anomalie non résolue et approuvée.
@@ -15,6 +16,7 @@
 - [ ] Tester les rôles administrateur, enseignant et parent, y compris les refus d’accès et l’isolation entre établissements.
 - [ ] Tester les parcours réellement utilisés : classes, élèves, saisie des notes, bulletins et vérification publique le cas échéant.
 - [ ] Vérifier l’accès direct à une route SPA et le routage `/api`.
+- [ ] Vérifier sur un vrai téléphone la saisie sans zoom automatique, le défilement avec le clavier ouvert et les boutons de visibilité du mot de passe ; l’émulation Chromium ne valide pas le comportement de Safari sur appareil.
 - [ ] Contrôler CSP, absence de secret dans le bundle ou les journaux, origines autorisées et refus des origines non autorisées par CORS.
 - [ ] Vérifier les quotas partagés Upstash, le `429` de dépassement et le `503` lorsque la protection est indisponible, sur un environnement de test uniquement.
 

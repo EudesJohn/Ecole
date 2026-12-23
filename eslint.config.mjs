@@ -6,7 +6,7 @@ import hooks from 'eslint-plugin-react-hooks';
 export default [
   { ignores: ['**/node_modules/**', '**/dist/**', '.vercel/**', '.claude/**'] },
   {
-    files: ['**/*.{js,jsx,mjs}'],
+    files: ['**/*.{js,jsx,mjs,cjs}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

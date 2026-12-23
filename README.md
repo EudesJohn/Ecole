@@ -49,9 +49,12 @@ L’interface est accessible sur `http://127.0.0.1:5173`. Vite transmet `/api` �
 ```sh
 npm run lint
 npm test
+npm run test:pdf
 npm run build
 npm run format:check
 npm audit --audit-level=moderate
+npx playwright install chromium
+npm run test:e2e
 ```
 
 `npm test` utilise `node:test`, avec PGlite pour les tests SQL. L’authentification est simulée dans certains tests : leur réussite ne prouve pas le bon fonctionnement complet de Supabase Auth, de ses rôles et de ses politiques RLS en environnement hébergé. Effectuer aussi les contrôles de recette sur un projet isolé.
@@ -64,4 +67,7 @@ npm audit --audit-level=moderate
 - [Déploiement et base de données](docs/deployment.md)
 - [Checklist de livraison et retour arrière](docs/release-checklist.md)
 
-La CI vérifie le dépôt sans déployer ni accéder à la production. Une compilation réussie ne constitue pas une validation de mise en production.
+`npm run test:pdf` vérifie le rendu réel de bulletins primaire et secondaire sans accès réseau.
+`npm run test:e2e` reconstruit l’interface avec des valeurs publiques fictives, puis teste ce build sur ordinateur et mobile avec Chromium. Les requêtes externes sont simulées : aucun compte ni secret de production n’est nécessaire. Les tests couvrent notamment la connexion, la récupération de compte, la recherche d’école, les refus d’accès et la récupération après un téléchargement de page échoué. Les traces et captures d’échec sont écrites dans `test-results/` (ignoré par Git).
+
+La CI exécute aussi ces contrôles PDF et navigateur sans déployer ni accéder à la production. Les diagnostics navigateur d’une CI en échec sont conservés sept jours. Une compilation réussie ne constitue pas une validation de mise en production.

@@ -36,6 +36,15 @@
     overflow-x: hidden;
   }
 
+  /* Prevent Safari's focus zoom without disabling pinch-to-zoom. */
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+
   /* Custom Scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
@@ -94,7 +103,7 @@
     @apply w-full px-5 py-4 bg-gray-50/50 backdrop-blur-sm border border-gray-100 rounded-2xl 
            focus:ring-4 focus:ring-primary-500/10 focus:border-primary-500 
            transition-all duration-300 shadow-sm outline-none
-           placeholder:text-gray-400 text-sm;
+           placeholder:text-gray-400 text-base md:text-sm;
   }
 
   /* Tab styles */
