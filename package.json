@@ -1,0 +1,33 @@
+{
+  "name": "ecole",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace frontend",
+    "dev:api": "npm run dev --workspace backend",
+    "build": "npm run build --workspace frontend",
+    "start": "npm start --workspace backend",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write \"{api,backend,frontend,docs,.github}/**/*.{js,jsx,json,md,yml,yaml}\" \"*.{json,mjs}\" README.md VERCEL_DEPLOY_GUIDE.md frontend/index.html frontend/src/index.css",
+    "format:check": "prettier --check \"{api,backend,frontend,docs,.github}/**/*.{js,jsx,json,md,yml,yaml}\" \"*.{json,mjs}\" README.md VERCEL_DEPLOY_GUIDE.md frontend/index.html frontend/src/index.css",
+    "test": "node --test frontend/src/utils/*.test.js frontend/src/hooks/*.test.js backend/test/*.test.js",
+    "check": "npm run lint && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^9.39.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.6.0"
+  }
+}

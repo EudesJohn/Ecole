@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: #fdfdfd;
+    color: #0f172a;
+    overflow-x: hidden;
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(30, 58, 138, 0.1);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(30, 58, 138, 0.3);
+  }
+}
+
+@layer components {
+  /* Glassmorphism cards */
+  .glass-card {
+    @apply bg-white/70 backdrop-blur-xl rounded-[2rem] border border-white/60 shadow-glass-sm transition-all duration-300;
+  }
+  .glass-card:hover {
+    @apply shadow-glass-lg border-white/80;
+  }
+  .glass-card-pro {
+    @apply glass-card bg-white/80 border-white/40 shadow-glass;
+  }
+
+  /* Bento Grid */
+  .grid-bento {
+    @apply grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-4;
+  }
+
+  .bento-item {
+    @apply glass-card p-6 flex flex-col justify-between overflow-hidden relative;
+  }
+
+  /* Brand gradients */
+  .bg-royal-gradient {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #1d4ed8 100%);
+  }
+  .bg-gold-gradient {
+    background: linear-gradient(135deg, #b8860b 0%, #daa520 50%, #ffd700 100%);
+  }
+  .bg-royal-gold {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 70%, #daa520 100%);
+  }
+
+  /* Skeleton loading */
+  .skeleton {
+    @apply bg-gray-200 rounded-lg animate-pulse;
+  }
+
+  /* Form controls */
+  .input-slb {
+    @apply w-full px-5 py-4 bg-gray-50/50 backdrop-blur-sm border border-gray-100 rounded-2xl 
+           focus:ring-4 focus:ring-primary-500/10 focus:border-primary-500 
+           transition-all duration-300 shadow-sm outline-none
+           placeholder:text-gray-400 text-sm;
+  }
+
+  /* Tab styles */
+  .tab-item {
+    @apply flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 cursor-pointer text-sm font-medium;
+  }
+  .tab-active {
+    @apply bg-white shadow-glass-sm text-primary-600 border border-white/80;
+  }
+  .tab-inactive {
+    @apply text-gray-500 hover:bg-white/50 hover:text-primary-400;
+  }
+
+  /* Status badges */
+  .badge-premium {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider;
+  }
+}
+
+@layer utilities {
+  .shadow-glass-sm {
+    box-shadow:
+      0 4px 20px -1px rgba(0, 0, 0, 0.05),
+      0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+  .shadow-glass-lg {
+    box-shadow:
+      0 20px 40px -10px rgba(0, 0, 0, 0.1),
+      0 10px 15px -10px rgba(0, 0, 0, 0.05);
+  }
+  .text-gradient-royal {
+    @apply bg-gradient-to-r from-blue-700 via-blue-500 to-indigo-600 bg-clip-text text-transparent;
+  }
+}

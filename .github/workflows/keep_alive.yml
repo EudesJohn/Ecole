@@ -1,49 +1,37 @@
-name: Supabase Keep-Alive (anti-veille)
-
-# Évite la mise en veille du projet Supabase (plan gratuit) en envoyant
-# une requête régulière à l'API REST. Planifié tous les 3 jours
-# (Supabase suspend après 7 jours d'inactivité) + déclenchement manuel.
+name: Supabase REST availability
 
 on:
   schedule:
-    # Tous les 3 jours à 08:17 UTC (évite les heures de pointe des crons)
     - cron: '17 8 */3 * *'
-  workflow_dispatch: # permet un lancement manuel depuis l'onglet Actions
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   keep-alive:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
-      - name: Ping Supabase REST API
+      - name: Check Supabase REST response
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          # Public anonymous key only; never use the service-role key here.
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        shell: bash
         run: |
-          echo "Heartbeat Supabase — $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
-
-          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
-            --max-time 30 \
-            "$SUPABASE_URL/rest/v1/profiles?select=id&limit=1" \
-            -H "apikey: $SUPABASE_KEY")
-
-          echo "Réponse API: HTTP $HTTP_CODE"
-
-          if [ "$HTTP_CODE" = "200" ]; then
-            echo "✅ Supabase réveille-toi : activité enregistrée."
-          elif [ "$HTTP_CODE" = "401" ] || [ "$HTTP_CODE" = "403" ]; then
-            echo "❌ Clé API invalide — vérifie le secret SUPABASE_KEY."
+          set -euo pipefail
+          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_KEY" ]]; then
+            echo 'Configure SUPABASE_URL and SUPABASE_KEY (public anonymous key), or disable this optional workflow.'
             exit 1
-          else
-            echo "⚠️ Réponse inattendue ($HTTP_CODE) — nouvelle tentative dans 60s..."
-            sleep 60
-            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
-              --max-time 30 \
-              "$SUPABASE_URL/rest/v1/profiles?select=id&limit=1" \
-              -H "apikey: $SUPABASE_KEY")
-            if [ "$HTTP_CODE" = "200" ]; then
-              echo "✅ 2e tentative réussie."
-            else
-              echo "❌ Échec après 2 tentatives (HTTP $HTTP_CODE)."
-              exit 1
-            fi
           fi
+          if [[ ! "$SUPABASE_URL" =~ ^https://[a-z0-9-]+\.supabase\.co/?$ ]]; then
+            echo 'SUPABASE_URL must be a hosted Supabase HTTPS project URL.'
+            exit 1
+          fi
+          HTTP_CODE=$(curl --silent --show-error --output /dev/null \
+            --write-out '%{http_code}' --connect-timeout 10 --max-time 30 \
+            "${SUPABASE_URL%/}/rest/v1/profiles?select=id&limit=1" \
+            --header "apikey: $SUPABASE_KEY")
+          echo "Supabase REST: HTTP $HTTP_CODE"
+          [[ "$HTTP_CODE" == '200' ]]

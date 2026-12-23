@@ -1,0 +1,10 @@
+node_modules
+**/node_modules
+**/dist
+.vercel
+.claude
+package-lock.json
+legal
+database
+*.sql
+**/.env*
