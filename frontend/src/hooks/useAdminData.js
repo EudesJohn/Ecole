@@ -43,7 +43,10 @@ export function useAdminData() {
         .abortSignal(signal);
       if (config.error) throw config.error;
       const schoolConfig = Object.fromEntries(config.data.map(({ key, value }) => [key, value]));
-      if (!schoolConfig.current_year || !schoolConfig.current_trimestre)
+      if (
+        !schoolConfig.current_year ||
+        !['1', '2', '3'].includes(String(schoolConfig.current_trimestre))
+      )
         throw new Error('Configuration scolaire incomplète.');
       const all = (table, columns = '*', configure = (query) => query) =>
         fetchAll(

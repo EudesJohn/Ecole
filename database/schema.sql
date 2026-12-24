@@ -118,6 +118,16 @@ DO $$ DECLARE item record; BEGIN
   END LOOP;
 END $$;
 ALTER TABLE public.school_config ADD PRIMARY KEY(school_id,key);
+-- Restore defaults for establishments whose configuration was lost during tenant migration.
+INSERT INTO public.school_config(school_id,key,value)
+SELECT s.id,d.key,d.value FROM public.schools s
+CROSS JOIN (VALUES
+  ('current_trimestre','1'),
+  ('current_year',to_char(current_date,'YYYY')||'-'||(extract(year from current_date)::integer+1)::text),
+  ('primaire_compo_count','3'),
+  ('maternelle_compo_count','3')
+) AS d(key,value)
+ON CONFLICT (school_id,key) DO NOTHING;
 
 -- Refuse ambiguous historical data instead of assigning it to an arbitrary school.
 DO $$ DECLARE t text; BEGIN

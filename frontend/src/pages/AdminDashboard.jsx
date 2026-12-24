@@ -306,11 +306,80 @@ const AdminDashboard = () => {
 
   if (error)
     return (
-      <main className="p-8" role="alert">
-        <h1>Chargement impossible</h1>
-        <p>{error}</p>
-        <Button onClick={refresh}>Réessayer</Button>
-      </main>
+      <div className="flex min-h-screen bg-gray-50">
+        <Sidebar role={role} activeTab={activeTab} onTabChange={setActiveTab} />
+        <main className="flex-1 p-8 pt-20 md:pt-8" role="alert">
+          <h1 className="text-2xl font-display font-black text-slate-900 mb-2">
+            Chargement impossible
+          </h1>
+          <p className="text-slate-500 mb-6">{error}</p>
+          {error === 'Configuration scolaire incomplète.' && school ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const year = formData.current_year?.trim();
+                if (!year) {
+                  showNotif('Renseignez une année scolaire (ex: 2025-2026).', 'error');
+                  return;
+                }
+                handleConfigSave({
+                  current_year: year,
+                  current_trimestre: formData.current_trimestre || '1',
+                });
+              }}
+              className="max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-sm border border-slate-100"
+            >
+              <p className="text-sm text-slate-600">
+                L’année scolaire ou le trimestre de cet établissement n’est pas défini.
+                Renseignez-les pour débloquer le tableau de bord.
+              </p>
+              <div>
+                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
+                  Année scolaire
+                </label>
+                <input
+                  type="text"
+                  className="input-slb w-full font-mono"
+                  value={formData.current_year ?? ''}
+                  onChange={(e) => setFormData({ ...formData, current_year: e.target.value })}
+                  placeholder="ex: 2025-2026"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
+                  Trimestre actuel
+                </label>
+                <select
+                  className="input-slb w-full"
+                  value={formData.current_trimestre || '1'}
+                  onChange={(e) => setFormData({ ...formData, current_trimestre: e.target.value })}
+                >
+                  <option value="1">1er Trimestre</option>
+                  <option value="2">2ème Trimestre</option>
+                  <option value="3">3ème Trimestre</option>
+                </select>
+              </div>
+              {notification && (
+                <p
+                  className={`text-sm font-semibold ${notification.type === 'error' ? 'text-red-600' : 'text-emerald-600'}`}
+                >
+                  {notification.message}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-3">
+                <Button type="submit" loading={saving}>
+                  Enregistrer la configuration
+                </Button>
+                <Button type="button" variant="secondary" onClick={refresh}>
+                  Réessayer
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <Button onClick={refresh}>Réessayer</Button>
+          )}
+        </main>
+      </div>
     );
 
   return (
