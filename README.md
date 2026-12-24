@@ -27,7 +27,7 @@ Renseigner les fichiers créés, sans les committer :
 - `backend/.env` :
   - `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` : accès serveur ; la clé de service est un secret et ne doit jamais porter le préfixe `VITE_`.
   - `APP_ORIGINS` : origines autorisées, séparées par des virgules, sans chemin ni joker ; par exemple `http://127.0.0.1:5173`.
-  - `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN` : limitation de débit partagée. Obligatoires en production ; compteur mémoire uniquement en développement sans ces valeurs.
+  - `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN` : limites de débit partagées via Upstash Redis (prioritaire s’il est joignable). En production, le quota partagé bascule sur la fonction Supabase `consume_rate_limit` si Upstash est indisponible ; un compteur mémoire n’est utilisé qu’en développement sans stockage partagé.
   - `PORT` : port local de l’API, `3001` par défaut.
 
 Préparer un projet Supabase de développement selon le [guide de déploiement](docs/deployment.md#base-de-données). Ne jamais utiliser la base de production pour les essais locaux.

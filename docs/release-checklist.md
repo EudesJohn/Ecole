@@ -18,7 +18,7 @@
 - [ ] Vérifier l’accès direct à une route SPA et le routage `/api`.
 - [ ] Vérifier sur un vrai téléphone la saisie sans zoom automatique, le défilement avec le clavier ouvert et les boutons de visibilité du mot de passe ; l’émulation Chromium ne valide pas le comportement de Safari sur appareil.
 - [ ] Contrôler CSP, absence de secret dans le bundle ou les journaux, origines autorisées et refus des origines non autorisées par CORS.
-- [ ] Vérifier les quotas partagés Upstash, le `429` de dépassement et le `503` lorsque la protection est indisponible, sur un environnement de test uniquement.
+- [ ] Vérifier les quotas partagés (Upstash ou `consume_rate_limit`), le `429` de dépassement et le `503` lorsque aucun stockage partagé n’est disponible, sur un environnement de test uniquement.
 
 Les tests PGlite et les authentifications simulées ne remplacent pas ces vérifications sur Supabase hébergé.
 

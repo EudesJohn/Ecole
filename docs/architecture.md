@@ -10,8 +10,8 @@ Navigateur
   ├─ Supabase : authentification et accès autorisés par RLS
   └─ /api/*
        └─ Express (backend/src/app.js)
-            ├─ Supabase : identité, données et opérations serveur
-            └─ Upstash Redis : quotas partagés
+            ├─ Supabase : identité, données, opérations serveur et quotas partagés
+            └─ Upstash Redis : quotas partagés prioritaires (facultatif)
 ```
 
 En local, `backend/src/index.js` écoute sur l’interface de boucle locale ; le serveur de développement Vite relaie `/api`. Sur Vercel, `api/index.js` exporte l’application Express sans démarrer d’écouteur. Le `vercel.json` racine route l’API avant le repli vers `index.html` de la SPA et publie `frontend/dist`.
@@ -22,7 +22,7 @@ En local, `backend/src/index.js` écoute sur l’interface de boucle locale ; le
 - La clé de service Supabase reste côté serveur. Les routes privilégiées doivent vérifier l’identité, le rôle et l’établissement concerné ; CORS n’est pas un mécanisme d’autorisation.
 - `APP_ORIGINS` est une liste stricte d’origines explicites. Ne pas remplacer cette liste par un joker pour résoudre un problème de configuration.
 - Les accès directs aux données depuis le navigateur reposent sur les politiques RLS et les droits SQL, pas sur le seul filtrage de l’interface.
-- En production, les quotas nécessitent Upstash. Une configuration absente ou une indisponibilité du service renvoie `503`, sans repli sur un compteur local par instance.
+- En production, les quotas reposent sur un stockage partagé : Upstash s’il est configuré et joignable, sinon la fonction SQL Supabase `consume_rate_limit`. Si aucun stockage partagé ne répond, l’API renvoie `503`, sans repli sur un compteur local par instance.
 - Les en-têtes de sécurité et la CSP du site sont définis dans le `vercel.json` racine ; l’hôte Supabase de `connect-src` doit correspondre au projet utilisé.
 
 ## Données et validation

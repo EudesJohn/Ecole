@@ -331,6 +331,34 @@ DECLARE counter integer; abbreviation text; BEGIN
   RETURN lpad(counter::text,4,'0')||' '||abbreviation||' '||to_char(current_date,'YY');
 END $$;
 
+CREATE TABLE IF NOT EXISTS public.rate_limit_counters (
+  prefix text NOT NULL, key text NOT NULL,
+  window_started_at timestamptz NOT NULL DEFAULT now(), count integer NOT NULL DEFAULT 0,
+  PRIMARY KEY(prefix,key)
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limit_counters_window ON public.rate_limit_counters(window_started_at);
+ALTER TABLE public.rate_limit_counters ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.rate_limit_counters FROM anon,authenticated;
+GRANT ALL ON public.rate_limit_counters TO service_role;
+CREATE OR REPLACE FUNCTION public.consume_rate_limit(p_prefix text,p_key text,p_window_ms integer)
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
+DECLARE current_count integer; window_interval interval; BEGIN
+  IF p_prefix IS NULL OR p_key IS NULL OR p_window_ms IS NULL OR p_window_ms<1 OR p_window_ms>86400000 THEN
+    RAISE EXCEPTION 'Invalid rate limit';
+  END IF;
+  window_interval := make_interval(secs => p_window_ms/1000.0);
+  INSERT INTO public.rate_limit_counters(prefix,key,window_started_at,count)
+    VALUES (p_prefix,left(p_key,200),now(),1)
+  ON CONFLICT(prefix,key) DO UPDATE SET
+    count=CASE WHEN public.rate_limit_counters.window_started_at<=now()-window_interval THEN 1 ELSE public.rate_limit_counters.count+1 END,
+    window_started_at=CASE WHEN public.rate_limit_counters.window_started_at<=now()-window_interval THEN now() ELSE public.rate_limit_counters.window_started_at END
+  RETURNING count INTO current_count;
+  DELETE FROM public.rate_limit_counters WHERE prefix=p_prefix AND window_started_at<=now()-interval '1 day';
+  RETURN current_count;
+END $$;
+REVOKE ALL ON FUNCTION public.consume_rate_limit(text,text,integer) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.consume_rate_limit(text,text,integer) TO service_role;
+
 -- Assessment arithmetic shared with frontend/src/utils/GradeCalculator.js.
 CREATE OR REPLACE FUNCTION public.calc_subject_avg(
   p_cycle text,p_interro1 numeric,p_interro2 numeric,p_interro3 numeric,p_dw numeric,p_d1 numeric,p_d2 numeric,

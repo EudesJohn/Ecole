@@ -47,15 +47,15 @@ Définir les variables dans **Settings → Environment Variables**, pour chaque 
 - `SUPABASE_URL` : serveur ; URL du même projet.
 - `SUPABASE_SERVICE_ROLE_KEY` : secret serveur ; ne jamais exposer dans le frontend, les journaux ou le dépôt.
 - `APP_ORIGINS` : liste stricte des origines autorisées séparées par des virgules, par exemple `https://ecole.example,https://www.ecole.example`. Aucun chemin, slash final ou joker.
-- `UPSTASH_REDIS_REST_URL` : requise en production pour le stockage partagé des quotas.
-- `UPSTASH_REDIS_REST_TOKEN` : secret serveur requis en production.
+- `UPSTASH_REDIS_REST_URL` : facultative ; URL du stockage partagé prioritaire des quotas.
+- `UPSTASH_REDIS_REST_TOKEN` : facultative ; secret serveur associé. Si Upstash est absent ou injoignable, les quotas basculent sur Supabase (`consume_rate_limit`).
 - `NODE_ENV` : `production` pour le service de production.
 
 Les variables `VITE_*` doivent être disponibles **pendant le build** : Vercel les transmet à Vite et leurs valeurs sont intégrées aux fichiers statiques. Après modification, reconstruire et redéployer. Ne jamais leur attribuer de secret.
 
 Utiliser des ressources et secrets distincts en Preview et en Production ; une prévisualisation ne doit pas pointer vers la base de production. Autoriser seulement les origines de recette nécessaires, sans joker de domaine.
 
-Sans configuration Upstash complète, l’API en production renvoie `503`. Une panne du service de quotas renvoie également `503` ; rétablir la configuration ou le service plutôt que désactiver la protection.
+Si aucun stockage partagé n’est disponible (Upstash en panne et fonction Supabase `consume_rate_limit` absente ou en échec), l’API en production renvoie `503`. Rétablir Upstash ou appliquer le schéma Supabase plutôt que désactiver la protection.
 
 ### Supabase et CSP
 

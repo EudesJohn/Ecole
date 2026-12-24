@@ -341,6 +341,25 @@ test('database schema, tenant isolation, permissions and arithmetic', async (t) 
     },
   );
   await t.test(
+    'shared rate-limit quota increments atomically and resets after its window',
+    async () => {
+      const first = await db.query("SELECT consume_rate_limit('test','client',60000) AS count");
+      const second = await db.query("SELECT consume_rate_limit('test','client',60000) AS count");
+      assert.equal(Number(first.rows[0].count), 1);
+      assert.equal(Number(second.rows[0].count), 2);
+      await db.query(
+        "UPDATE rate_limit_counters SET window_started_at=now()-interval '2 minutes' WHERE prefix='test' AND key='client'",
+      );
+      const reset = await db.query("SELECT consume_rate_limit('test','client',60000) AS count");
+      assert.equal(Number(reset.rows[0].count), 1);
+      await assert.rejects(
+        asUser(admin, "SELECT consume_rate_limit('forged','client',60000)"),
+        /permission denied/,
+      );
+      await db.query("DELETE FROM rate_limit_counters WHERE prefix='test'");
+    },
+  );
+  await t.test(
     'SQL and browser arithmetic agree for representative missing and zero assessments',
     async () => {
       const { default: calculator } = await import('../../frontend/src/utils/GradeCalculator.js');

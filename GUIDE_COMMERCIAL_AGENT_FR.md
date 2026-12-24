@@ -184,7 +184,7 @@ Ce qu'il voit :
 | **Accès par rôle** | 4 rôles : super-administrateur, administrateur, enseignant, parent. Chacun ne voit que ce qui le concerne (un parent uniquement son enfant ; un enseignant uniquement ses classes/matières) |
 | **Mots de passe & PIN** | Jamais stockés en clair : hachés/chiffrés côté serveur (mot de passe staff géré par Supabase Auth ; PIN parent haché avec bcrypt) |
 | **Vérification côté serveur** | Les API vérifient le jeton de session auprès de Supabase à chaque requête ; un utilisateur suspendu ou un rôle inconnu est refusé |
-| **Limitation des abus** | Limitation de débit sur la connexion, la récupération de mot de passe, la vérification de bulletin et les infos école (compteurs partagés via Redis Upstash en production) |
+| **Limitation des abus** | Limitation de débit sur la connexion, la récupération de mot de passe, la vérification de bulletin et les infos école (compteurs partagés Upstash Redis ou, à défaut, Supabase en production) |
 | **Inscription fermée** | Auto-inscription désactivée par défaut : les écoles sont créées par l'administration de la plateforme |
 | **Bulletins** | QR code avec jeton aléatoire de 32 caractères ; vérification par fonction dédiée, sans exposer les autres données ; ancienne route par matricule supprimée |
 | **En-têtes de sécurité** | HSTS, Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy |

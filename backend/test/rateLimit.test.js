@@ -6,11 +6,16 @@ const rateLimit = require('../src/middleware/rateLimit');
 process.env.NODE_ENV = 'test';
 delete process.env.UPSTASH_REDIS_REST_URL;
 delete process.env.UPSTASH_REDIS_REST_TOKEN;
+delete process.env.SUPABASE_URL;
+delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 function response() {
   return {
     statusCode: 200,
-    setHeader() {},
+    headers: {},
+    setHeader(name, value) {
+      this.headers[name] = value;
+    },
     status(value) {
       this.statusCode = value;
       return this;
@@ -83,5 +88,68 @@ test('distributed quota rejects failed and malformed service responses without n
     global.fetch = originalFetch;
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  }
+});
+
+test('shared Supabase quota takes over when the primary store is unreachable', async () => {
+  const originalFetch = global.fetch;
+  const originalLog = console.error;
+  process.env.NODE_ENV = 'production';
+  process.env.UPSTASH_REDIS_REST_URL = 'https://quota.example.invalid';
+  process.env.UPSTASH_REDIS_REST_TOKEN = 'test-only';
+  process.env.SUPABASE_URL = 'https://project.example.invalid/';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-test-only';
+  let fallbackCalls = 0;
+  let primaryCalls = 0;
+  console.error = () => {};
+  try {
+    global.fetch = async (url, options) => {
+      if (url === 'https://quota.example.invalid') {
+        primaryCalls++;
+        throw new Error('primary unavailable');
+      }
+      assert.equal(url, 'https://project.example.invalid/rest/v1/rpc/consume_rate_limit');
+      assert.equal(options.method, 'POST');
+      assert.equal(options.headers.Authorization, 'Bearer service-test-only');
+      assert.deepEqual(JSON.parse(options.body), {
+        p_prefix: 'fallback-test',
+        p_key: 'test-ip',
+        p_window_ms: 60000,
+      });
+      fallbackCalls++;
+      return { ok: true, json: async () => fallbackCalls };
+    };
+    const limiter = rateLimit({ prefix: 'fallback-test', max: 2 });
+    const allowed = [];
+    for (let index = 0; index < 3; index++) {
+      const res = response();
+      await limiter({ ip: 'test-ip' }, res, () => allowed.push(index));
+      if (index === 2) {
+        assert.equal(res.statusCode, 429);
+        assert.equal(res.headers['Retry-After'], 60);
+      }
+    }
+    assert.deepEqual(allowed, [0, 1]);
+    // The failed primary is skipped during the cooldown instead of slowing every request.
+    assert.equal(primaryCalls, 1);
+    assert.equal(fallbackCalls, 3);
+
+    const failed = response();
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ['not', 'a', 'number'],
+    });
+    await rateLimit({ prefix: 'fallback-test' })({ ip: 'test-ip' }, failed, () =>
+      assert.fail('Must fail closed when the shared store is invalid'),
+    );
+    assert.equal(failed.statusCode, 503);
+  } finally {
+    console.error = originalLog;
+    global.fetch = originalFetch;
+    process.env.NODE_ENV = 'test';
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   }
 });
