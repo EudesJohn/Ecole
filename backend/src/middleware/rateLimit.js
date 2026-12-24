@@ -28,9 +28,21 @@ module.exports = function rateLimit({
         });
         const payload = await response.json();
         count = Number(payload.result);
-        if (!response.ok || !Number.isSafeInteger(count) || count < 1)
+        if (!response.ok || !Number.isSafeInteger(count) || count < 1) {
+          console.error(
+            'quota primary store rejected response',
+            response.status,
+            payload?.error ? String(payload.error).slice(0, 120) : '',
+          );
           throw new Error('Invalid quota response');
-      } catch (_error) {
+        }
+      } catch (error) {
+        console.error(
+          'quota primary store unavailable',
+          error?.name || 'Error',
+          error?.cause?.code || '',
+          error?.message ? String(error.message).slice(0, 100) : '',
+        );
         return res.status(503).json({ error: 'Protection anti-abus indisponible.' });
       }
     } else if (process.env.NODE_ENV === 'production') {
